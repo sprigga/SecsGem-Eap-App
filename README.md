@@ -1,18 +1,19 @@
 # SecsGem-Eap-App
 
-SECS/GEM 通訊協定的 Python 實作範例與教學專案。
+SECS/GEM 通訊協定的 Python 實作範例與教學專案，包含實際設備連線測試功能。
 
 ## 專案概述
 
-本專案提供完整的 SECS/GEM (Semiconductor Equipment Communications Standard/Generic Equipment Model) 通訊協定實作範例，包含基礎和進階兩個層次的示範程式，適合用於半導體設備自動化、製程執行系統 (MES) 整合等應用。
+本專案提供完整的 SECS/GEM (Semiconductor Equipment Communications Standard/Generic Equipment Model) 通訊協定實作範例，包含基礎、進階和實際測試三個層次的程式，適合用於半導體設備自動化、製程執行系統 (MES) 整合等應用。
 
 ### 主要特色
 
 - **完整的 SECS-II 訊息編碼/解碼實作**
 - **HSMS (High-Speed SECS Message Services) 通訊協定支援**
 - **GEM 狀態機模擬**
-- **多種 SECS 訊息類型範例**
+- **多種 SECS 訊息類型範例** (Stream 1, 2, 5, 6, 7)
 - **清晰的事件與鬧鈴處理機制**
+- **實際設備連線測試支援** (aim_secs_test.py)
 
 ## 專案結構
 
@@ -20,7 +21,16 @@ SECS/GEM 通訊協定的 Python 實作範例與教學專案。
 SecsGem-Eap-App/
 ├── Secs_gem_example.py        # 基礎 SECS/GEM 範例
 ├── Gem_advanced_example.py    # 進階 GEM 狀態機範例
-└── README.md                   # 專案說明文件
+├── aim_secs_test.py           # AIM CECS 模擬器連線測試程式
+├── README.md                   # 專案說明文件
+├── docs/                       # 文件目錄
+│   ├── aim_secs_test.md
+│   ├── event_handler_verification_guide.md
+│   └── s1f16_oflack_fix_report.md
+├── test_case/                  # 測試案例
+│   ├── aim_default_smd.md
+│   └── aim_default_smd.txt
+└── logs/                       # 日誌目錄
 ```
 
 ## 檔案說明
@@ -91,10 +101,47 @@ SecsGem-Eap-App/
 6. 鬧鈴報告 (S5F1)
 7. 遠端命令 (S2F41/F42)
 
+### 3. aim_secs_test.py - AIM CECS 模擬器連線測試
+
+使用 secsgem 套件連接 AIM CECS 模擬器進行實際 SECS/GEM 通訊測試。
+
+**核心類別：**
+
+- **`AimGemHost`** (aim_secs_test.py:228)
+  - 繼承自 secsgem.gem.GemHostHandler
+  - AIM CECS 模擬器專用的 GEM 主機處理器
+  - 實作訊息處理方法：
+    - `s1f13_handler()`: 處理建立通訊請求
+    - `s1f17_handler()`: 處理請求上線
+    - `s6f11_handler()`: 處理事件報告
+    - `s5f1_handler()`: 處理鬧鈴報告
+
+- **`AimSecsTest`** (aim_secs_test.py:380)
+  - AIM CECS SECS/GEM 連線測試類別
+  - 提供完整測試流程：
+    - `setup()`: 建立 HSMS 連線設定
+    - `connect()`: 建立連線
+    - `test_s1f1_are_you_there()`: 測試 S1F1/S1F2
+    - `test_s1f13_establish_communications()`: 測試 S1F13/S1F14
+    - `test_s1f17_request_online()`: 測試 S1F17/S1F18
+    - `run_all_tests()`: 執行所有測試
+
+**支援的測試項目：**
+- Stream 1: S1F1/F2, S1F3/F4, S1F11/F12, S1F13/F14, S1F15/F16, S1F17/F18
+- Stream 2: S2F13/F14, S2F15/F16, S2F17/F18, S2F29/F30, S2F31/F32, S2F33/F34, S2F35/F36, S2F37/F38, S2F41/F42
+- Stream 5: S5F1/S2, S5F3/F4, S5F5/F6, S5F7/F8
+- Stream 6: S6F11/F12, S6F15/F16
+- Stream 7: S7F1/F2, S7F19/F20
+
+**依賴套件：**
+- secsgem: SECS/GEM 通訊套件
+- asyncio: 異步程式支援
+
 ## 系統需求
 
 - Python 3.7+
-- 無外部依賴 (使用標準函式庫)
+- 基礎與進階範例：無外部依賴 (使用標準函式庫)
+- AIM CECS 測試程式：需要安裝 secsgem 套件
 
 ## 安裝與執行
 
@@ -148,6 +195,24 @@ GEM (Generic Equipment Model) 通訊流程模擬
 ======================================================================
 ...
 ```
+
+### 3. AIM CECS 測試程式
+
+```bash
+# 首先安裝 secsgem 套件
+pip install secsgem
+
+# 或使用 uv
+uv pip install secsgem
+
+# 執行測試程式
+uv run python aim_secs_test.py
+```
+
+**說明：**
+- 此程式會連接到 AIM CECS 模擬器 (預設位於 localhost:5000)
+- 執行完整的 SECS/GEM 通訊測試流程
+- 測試結果會輸出到 console，並可選擇性記錄到 logs/ 目錄
 
 ## SECS/GEM 協定重點概念
 
